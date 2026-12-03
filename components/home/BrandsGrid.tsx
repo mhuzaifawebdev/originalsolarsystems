@@ -5,7 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import AnimateOnScroll from './AnimateOnScroll'
 import PanelArt from './PanelArt'
-import { getBrandTheme, getBrandTagline, brandSlug } from '@/lib/brands'
+import { getBrandTheme, getBrandTagline } from '@/lib/brands'
 
 interface Brand {
   id: string
@@ -22,7 +22,7 @@ function BrandCard({ brand, index }: { brand: Brand; index: number }) {
   return (
     <AnimateOnScroll delay={index * 80}>
       <Link
-        href={`/brands/${brandSlug(brand.name)}`}
+        href={`/verify?brand=${encodeURIComponent(brand.name)}`}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         style={{
