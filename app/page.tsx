@@ -9,7 +9,7 @@ export const revalidate = 60
 
 export default async function HomePage() {
   const supabase = await createClient()
-  const { data: brands } = await supabase.from('brands').select('id, name, logo_url, description').order('name')
+  const { data: brands } = await supabase.from('brands').select('*').order('name')
 
   return (
     <div className="min-h-screen" style={{ background: '#f8faff' }}>

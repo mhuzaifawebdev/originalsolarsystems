@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { emptyToNull, OPTIONAL_FIELDS } from '@/lib/product-fields'
 
 export async function deleteProduct(id: string) {
   const { createClient: createServiceClient } = await import('@supabase/supabase-js')
@@ -27,7 +28,7 @@ export async function updateProduct(id: string, data: {
   brand_id: string
 }) {
   const supabase = await createClient()
-  const { error } = await supabase.from('products').update(data).eq('id', id)
+  const { error } = await supabase.from('products').update(emptyToNull(data, OPTIONAL_FIELDS)).eq('id', id)
   if (error) throw new Error(error.message)
   revalidatePath('/admin/products')
   revalidatePath(`/admin/products/${id}`)

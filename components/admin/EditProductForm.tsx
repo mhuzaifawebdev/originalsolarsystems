@@ -4,8 +4,9 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { updateProduct } from '@/app/admin/products/actions'
+import { requiredFieldsFor } from '@/lib/product-fields'
 
-interface Brand { id: string; name: string }
+interface Brand { id: string; name: string; required_fields?: string[] | null }
 interface Product {
   id: string
   product_name: string
@@ -31,7 +32,7 @@ export default function EditProductForm({ product, brands }: Props) {
     product_name: product.product_name ?? '',
     serial_number: product.serial_number ?? '',
     wattage: product.wattage ?? '',
-    result: product.result ?? 'PASS',
+    result: product.result ?? '',
     grade: product.grade ?? '',
     sales_destination: product.sales_destination ?? '',
     importer_name: product.importer_name ?? '',
@@ -39,6 +40,7 @@ export default function EditProductForm({ product, brands }: Props) {
     brand_id: product.brand_id ?? '',
   })
 
+  const reqd = requiredFieldsFor(brands.find(b => b.id === form.brand_id)?.required_fields)
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm(f => ({ ...f, [k]: e.target.value }))
 
@@ -79,18 +81,19 @@ export default function EditProductForm({ product, brands }: Props) {
         </div>
         <div>
           <label className="block text-xs font-semibold text-gray-500 mb-1.5 uppercase tracking-wide">Wattage</label>
-          <input className={field} value={form.wattage} onChange={set('wattage')} />
+          <input className={field} value={form.wattage} onChange={set('wattage')} required />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-gray-500 mb-1.5 uppercase tracking-wide">Result</label>
-          <select className={field} value={form.result} onChange={set('result')}>
+          <label className="block text-xs font-semibold text-gray-500 mb-1.5 uppercase tracking-wide">Result{reqd.has('result') ? ' *' : <span className="normal-case font-normal text-gray-400"> (optional)</span>}</label>
+          <select className={field} value={form.result} onChange={set('result')} required={reqd.has('result')}>
+            <option value="">Not specified</option>
             <option value="PASS">PASS</option>
             <option value="FAIL">FAIL</option>
           </select>
         </div>
         <div>
           <label className="block text-xs font-semibold text-gray-500 mb-1.5 uppercase tracking-wide">Grade</label>
-          <select className={field} value={form.grade} onChange={set('grade')}>
+          <select className={field} value={form.grade} onChange={set('grade')} required>
             <option value="">Select grade...</option>
             <option value="A Grade">A Grade</option>
             <option value="B Grade">B Grade</option>
@@ -98,16 +101,16 @@ export default function EditProductForm({ product, brands }: Props) {
           </select>
         </div>
         <div>
-          <label className="block text-xs font-semibold text-gray-500 mb-1.5 uppercase tracking-wide">Level</label>
-          <input className={field} value={form.level} onChange={set('level')} />
+          <label className="block text-xs font-semibold text-gray-500 mb-1.5 uppercase tracking-wide">Level{reqd.has('level') ? ' *' : <span className="normal-case font-normal text-gray-400"> (optional)</span>}</label>
+          <input className={field} value={form.level} onChange={set('level')} required={reqd.has('level')} />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-gray-500 mb-1.5 uppercase tracking-wide">Sales Destination</label>
-          <input className={field} value={form.sales_destination} onChange={set('sales_destination')} />
+          <label className="block text-xs font-semibold text-gray-500 mb-1.5 uppercase tracking-wide">Sales Destination{reqd.has('sales_destination') ? ' *' : <span className="normal-case font-normal text-gray-400"> (optional)</span>}</label>
+          <input className={field} value={form.sales_destination} onChange={set('sales_destination')} required={reqd.has('sales_destination')} />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-gray-500 mb-1.5 uppercase tracking-wide">Importer</label>
-          <input className={field} value={form.importer_name} onChange={set('importer_name')} />
+          <label className="block text-xs font-semibold text-gray-500 mb-1.5 uppercase tracking-wide">Importer{reqd.has('importer_name') ? ' *' : <span className="normal-case font-normal text-gray-400"> (optional)</span>}</label>
+          <input className={field} value={form.importer_name} onChange={set('importer_name')} required={reqd.has('importer_name')} />
         </div>
       </div>
 

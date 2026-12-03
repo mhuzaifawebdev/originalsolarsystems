@@ -30,10 +30,11 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     { label: 'Importer', value: product.importer_name },
     { label: 'Level', value: product.level },
     { label: 'Wattage', value: product.wattage },
+    { label: 'Grade', value: product.grade },
     { label: 'Result', value: product.result },
     { label: 'Created', value: new Date(product.created_at).toLocaleString() },
     { label: 'Total Scans', value: String(scanCount ?? 0) },
-  ]
+  ].filter(d => d.value && String(d.value).trim() !== '')
 
   return (
     <div className="p-4 sm:p-8">

@@ -124,7 +124,7 @@ export default async function VerifyTokenPage({ params }: { params: Promise<{ to
     { label: 'Level', value: product.level },
     { label: 'Wattage', value: product.wattage },
     { label: 'Quality Grade', value: product.grade ?? '—' },
-  ]
+  ].filter(d => d.value && String(d.value).trim() !== '')
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: '#030C1A' }}>
@@ -249,7 +249,7 @@ export default async function VerifyTokenPage({ params }: { params: Promise<{ to
           {/* High scan warning */}
 
           {/* Quality badge */}
-          <div style={{
+          {product.result && <div style={{
             display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 20,
             padding: '6px 14px', borderRadius: 100,
             background: product.result === 'PASS' ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
@@ -266,7 +266,7 @@ export default async function VerifyTokenPage({ params }: { params: Promise<{ to
             }}>
               Quality Check: {product.result}
             </span>
-          </div>
+          </div>}
 
           {/* Details card */}
           <div style={{

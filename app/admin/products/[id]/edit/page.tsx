@@ -7,10 +7,14 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   const { id } = await params
   const supabase = await createClient()
 
-  const [{ data: product }, { data: brands }] = await Promise.all([
+  const [{ data: product }, withRules] = await Promise.all([
     supabase.from('products').select('*, brands(name)').eq('id', id).single(),
-    supabase.from('brands').select('id, name').order('name'),
+    supabase.from('brands').select('id, name, required_fields').order('name'),
   ])
+  // Falls back to plain brands if the required_fields column hasn't been added yet
+  const brands = withRules.error
+    ? (await supabase.from('brands').select('id, name').order('name')).data
+    : withRules.data
 
   if (!product) notFound()
 

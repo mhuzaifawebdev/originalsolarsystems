@@ -5,12 +5,16 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import toast from 'react-hot-toast'
+import { dominantColorFromFile } from '@/lib/color-from-image'
+import { CORE_FIELDS, OPTIONAL_FIELDS, FIELD_META } from '@/lib/product-fields'
 
 interface Brand {
   id: string
   name: string
   logo_url: string | null
   description?: string | null
+  required_fields?: string[] | null
+  theme_color?: string | null
   created_at: string
   product_count?: number
 }
@@ -44,7 +48,7 @@ function DeleteModal({ name, onConfirm, onCancel, loading }: {
 }
 
 function EditModal({ brand, onSave, onCancel }: {
-  brand: Brand; onSave: (id: string, name: string, description: string, file: File | null) => Promise<void>; onCancel: () => void
+  brand: Brand; onSave: (id: string, name: string, description: string, file: File | null, requiredFields: string[], themeColor: string) => Promise<void>; onCancel: () => void
 }) {
   const [editName, setEditName] = useState(brand.name)
   const [editDescription, setEditDescription] = useState(brand.description || '')
@@ -52,25 +56,29 @@ function EditModal({ brand, onSave, onCancel }: {
   const [editPreview, setEditPreview] = useState<string | null>(brand.logo_url)
   const [editDrag, setEditDrag] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [editColor, setEditColor] = useState(brand.theme_color ?? '')
+  const [reqFields, setReqFields] = useState<string[]>(brand.required_fields ?? [])
+  const toggleReq = (k: string) => setReqFields(r => r.includes(k) ? r.filter(x => x !== k) : [...r, k])
   const fileRef = useRef<HTMLInputElement>(null)
 
   const applyFile = (f: File | null) => {
     setEditFile(f)
     setEditPreview(f ? URL.createObjectURL(f) : brand.logo_url)
+    if (f) dominantColorFromFile(f).then(c => { if (c) setEditColor(c) })
   }
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!editName.trim()) return
     setSaving(true)
-    await onSave(brand.id, editName.trim(), editDescription.trim(), editFile)
+    await onSave(brand.id, editName.trim(), editDescription.trim(), editFile, reqFields, editColor)
     setSaving(false)
   }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onCancel} />
-      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 max-h-[92vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">
           <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'linear-gradient(135deg,#6366f1,#8b5cf6)' }}>
@@ -80,7 +88,7 @@ function EditModal({ brand, onSave, onCancel }: {
           </div>
           <div>
             <h2 className="text-base font-black text-gray-900">Edit Brand</h2>
-            <p className="text-xs text-gray-400">Update name or logo</p>
+            <p className="text-xs text-gray-400">Update details and product field rules</p>
           </div>
           <button onClick={onCancel} className="ml-auto w-8 h-8 rounded-lg bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -146,6 +154,42 @@ function EditModal({ brand, onSave, onCancel }: {
             <input ref={fileRef} type="file" accept="image/*" onChange={e => applyFile(e.target.files?.[0] ?? null)} className="hidden" />
           </div>
 
+          {/* Theme color */}
+          <div>
+            <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">Brand Color</label>
+            <div className="flex items-center gap-3">
+              <input type="color" value={editColor || '#4f46e5'} onChange={e => setEditColor(e.target.value)}
+                className="w-11 h-11 rounded-lg border border-gray-200 cursor-pointer p-0.5 bg-white" />
+              <p className="text-xs text-gray-400 flex-1">Picked automatically from the logo. Drives this brand&apos;s card and page theme.</p>
+              {editColor && <button type="button" onClick={() => setEditColor('')} className="text-xs font-semibold text-gray-400 hover:text-gray-600">Reset</button>}
+            </div>
+          </div>
+
+          {/* Product fields: mandatory vs optional for this brand */}
+          <div>
+            <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">Product Fields</label>
+            <div className="rounded-xl border border-gray-200 divide-y divide-gray-100 overflow-hidden">
+              {CORE_FIELDS.map(k => (
+                <div key={k} className="flex items-center justify-between px-3.5 py-2 bg-gray-50">
+                  <span className="text-sm text-gray-700">{FIELD_META[k].label}</span>
+                  <span className="text-[11px] font-bold text-gray-400 uppercase">Always required</span>
+                </div>
+              ))}
+              {OPTIONAL_FIELDS.map(k => {
+                const on = reqFields.includes(k)
+                return (
+                  <div key={k} className="flex items-center justify-between px-3.5 py-2">
+                    <span className="text-sm text-gray-700">{FIELD_META[k].label}</span>
+                    <button type="button" onClick={() => toggleReq(k)}
+                      className={`text-[11px] font-bold uppercase px-3 py-1 rounded-full transition-colors ${on ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-500'}`}>
+                      {on ? 'Mandatory' : 'Optional'}
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+
           {/* Actions */}
           <div className="flex gap-3 pt-1">
             <button type="submit" disabled={saving}
@@ -174,6 +218,7 @@ export default function BrandsPage() {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [logoFile, setLogoFile] = useState<File | null>(null)
+  const [color, setColor] = useState('')
   const [preview, setPreview] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [dragOver, setDragOver] = useState(false)
@@ -200,6 +245,7 @@ export default function BrandsPage() {
   const applyFile = (file: File | null) => {
     setLogoFile(file)
     setPreview(file ? URL.createObjectURL(file) : null)
+    if (file) dominantColorFromFile(file).then(c => { if (c) setColor(c) })
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -215,11 +261,11 @@ export default function BrandsPage() {
       if (uploadError) { toast.error(uploadError.message, { id: t }); setLoading(false); return }
       logo_url = supabase.storage.from('brand-logos').getPublicUrl(uploadData.path).data.publicUrl
     }
-    const { error } = await supabase.from('brands').insert({ name: name.trim(), description: description.trim(), logo_url })
+    const { error } = await supabase.from('brands').insert({ name: name.trim(), description: description.trim(), logo_url, ...(color ? { theme_color: color } : {}) })
     if (error) { toast.error(error.message, { id: t }) }
     else {
       toast.success(`Brand "${name.trim()}" added!`, { id: t })
-      setName(''); setDescription(''); setLogoFile(null); setPreview(null)
+      setName(''); setDescription(''); setLogoFile(null); setPreview(null); setColor('')
       if (fileRef.current) fileRef.current.value = ''
       setFormOpen(false)
       await fetchBrands()
@@ -227,7 +273,7 @@ export default function BrandsPage() {
     setLoading(false)
   }
 
-  const handleEdit = async (id: string, newName: string, newDesc: string, file: File | null) => {
+  const handleEdit = async (id: string, newName: string, newDesc: string, file: File | null, requiredFields: string[], themeColor: string) => {
     const t = toast.loading('Updating brand...')
     let logo_url: string | undefined = undefined
     if (file) {
@@ -237,7 +283,7 @@ export default function BrandsPage() {
       if (uploadError) { toast.error(uploadError.message, { id: t }); return }
       logo_url = supabase.storage.from('brand-logos').getPublicUrl(uploadData.path).data.publicUrl
     }
-    const update: Record<string, string> = { name: newName, description: newDesc }
+    const update: Record<string, unknown> = { name: newName, description: newDesc, required_fields: requiredFields, theme_color: themeColor || null }
     if (logo_url) update.logo_url = logo_url
     const { error } = await supabase.from('brands').update(update).eq('id', id)
     if (error) { toast.error(error.message, { id: t }) }
@@ -326,6 +372,12 @@ export default function BrandsPage() {
                 )}
               </div>
               <input ref={fileRef} type="file" accept="image/*" onChange={e => applyFile(e.target.files?.[0] ?? null)} className="hidden" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">Brand Color</label>
+              <input type="color" value={color || '#4f46e5'} onChange={e => setColor(e.target.value)}
+                title="Auto-picked from the logo. Click to change."
+                className="w-11 h-11 rounded-lg border border-gray-200 cursor-pointer p-0.5 bg-white" />
             </div>
             <div className="flex gap-2 shrink-0">
               <button type="submit" disabled={loading}
