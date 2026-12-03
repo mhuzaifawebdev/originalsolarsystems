@@ -30,6 +30,7 @@ export default async function VerifyTokenPage({ params }: { params: Promise<{ to
   const A = bt?.accent ?? '#2563eb'
   const D = bt?.accentDark ?? '#1d4ed8'
   const WASH = bt?.wash ?? '#f1f5f9'
+  const verifyAnotherHref = brandRow?.name ? `/verify?brand=${encodeURIComponent(brandRow.name)}` : '/verify'
 
   const Nav = () => (
     <nav
@@ -46,7 +47,7 @@ export default async function VerifyTokenPage({ params }: { params: Promise<{ to
           <span className="font-black text-white text-base tracking-tight">OriginalSolars</span>
         </Link>
         <Link
-          href="/verify"
+          href={verifyAnotherHref}
           className="text-sm font-semibold text-white/50 hover:text-white transition-colors flex items-center gap-1.5"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -279,8 +280,9 @@ export default async function VerifyTokenPage({ params }: { params: Promise<{ to
           {/* Details card */}
           <div style={{
             background: 'white', borderRadius: 24,
-            border: '1px solid rgba(0,0,0,0.07)',
-            boxShadow: '0 4px 24px rgba(0,0,0,0.06)',
+            border: `1px solid ${A}33`,
+            borderTop: `4px solid ${A}`,
+            boxShadow: `0 8px 32px ${A}22`,
             overflow: 'hidden',
           }}>
             {details.map((d, i) => {
@@ -296,16 +298,17 @@ export default async function VerifyTokenPage({ params }: { params: Promise<{ to
                     alignItems: d.mono ? (centered ? 'center' : 'flex-start') : 'center',
                     gap: d.mono ? 4 : 0,
                     padding: '14px 24px',
-                    borderBottom: i < details.length - 1 ? '1px solid #f1f5f9' : 'none',
+                    borderBottom: i < details.length - 1 ? `1px solid ${A}1a` : 'none',
+                    background: i % 2 === 1 ? `${A}08` : 'white',
                   }}
                 >
-                  <span style={{ fontSize: 13, fontWeight: 600, color: '#94a3b8', flexShrink: 0, width: d.mono ? 'auto' : 130, textAlign: centered ? 'center' : 'left' }}>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: A, opacity: 0.85, flexShrink: 0, width: d.mono ? 'auto' : 130, textAlign: centered ? 'center' : 'left' }}>
                     {d.label}
                   </span>
                   <span style={{
                     fontSize: d.mono ? 13 : 14,
                     fontWeight: 700,
-                    color: '#0f172a',
+                    color: D,
                     textAlign: d.mono ? (centered ? 'center' : 'left') : 'right',
                     fontFamily: d.mono ? 'monospace' : 'inherit',
                     letterSpacing: d.mono ? '0.05em' : 'normal',
@@ -354,7 +357,7 @@ export default async function VerifyTokenPage({ params }: { params: Promise<{ to
               Back to Home
             </Link>
             <Link
-              href="/verify"
+              href={verifyAnotherHref}
               style={{
                 padding: '12px 28px', borderRadius: 14, fontSize: 14, fontWeight: 700,
                 background: 'white', color: '#475569',

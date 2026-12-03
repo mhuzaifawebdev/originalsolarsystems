@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { normalizeSerial } from '@/lib/utils'
+import { createProduct } from '@/app/admin/products/actions'
 import { requiredFieldsFor, emptyToNull, OPTIONAL_FIELDS, FIELD_META, type FieldKey } from '@/lib/product-fields'
 
 interface Brand { id: string; name: string; required_fields: string[] | null }
@@ -58,24 +58,13 @@ export default function NewProductPage() {
     setLoading(true)
     setError(null)
 
-    const { data: { user } } = await supabase.auth.getUser()
+    const res = await createProduct(form)
 
-    const { data, error: insertError } = await supabase
-      .from('products')
-      .insert({
-        ...emptyToNull(form, OPTIONAL_FIELDS),
-        serial_number: normalizeSerial(form.serial_number),
-        pallet_id: form.pallet_id || null,
-        created_by: user?.id,
-      })
-      .select('id')
-      .single()
-
-    if (insertError) {
-      setError(insertError.message)
+    if ('error' in res) {
+      setError(res.error)
       setLoading(false)
     } else {
-      router.push(`/admin/products/${data.id}`)
+      router.push(`/admin/products/${res.id}`)
     }
   }
 
