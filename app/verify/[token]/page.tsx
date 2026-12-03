@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { headers } from 'next/headers'
+import { getBrandTheme } from '@/lib/brands'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,9 +20,16 @@ export default async function VerifyTokenPage({ params }: { params: Promise<{ to
 
   const { data: product } = await supabase
     .from('products')
-    .select('*, brands(name, logo_url)')
+    .select('*, brands(*)')
     .eq('verification_token', token)
     .single()
+
+  // Brand theme (color follows the product's brand)
+  const brandRow = (product as any)?.brands
+  const bt = brandRow?.name ? getBrandTheme(brandRow.name, brandRow.theme_color) : null
+  const A = bt?.accent ?? '#2563eb'
+  const D = bt?.accentDark ?? '#1d4ed8'
+  const WASH = bt?.wash ?? '#f1f5f9'
 
   const Nav = () => (
     <nav
@@ -30,7 +38,7 @@ export default async function VerifyTokenPage({ params }: { params: Promise<{ to
     >
       <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center">
+          <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: A }}>
             <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
             </svg>
@@ -54,7 +62,7 @@ export default async function VerifyTokenPage({ params }: { params: Promise<{ to
     <footer style={{ background: '#030C1A' }} className="border-t border-white/6 py-10 px-6">
       <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-md bg-blue-600 flex items-center justify-center">
+          <div className="w-6 h-6 rounded-md flex items-center justify-center" style={{ background: A }}>
             <svg className="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
             </svg>
@@ -142,13 +150,13 @@ export default async function VerifyTokenPage({ params }: { params: Promise<{ to
         <div style={{
           position: 'absolute', top: '-10%', left: '20%', width: 500, height: 500,
           borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(16,185,129,0.1) 0%, transparent 70%)',
+          background: `radial-gradient(circle, ${A}26 0%, transparent 70%)`,
           filter: 'blur(60px)', pointerEvents: 'none',
         }} />
         <div style={{
           position: 'absolute', bottom: '-20%', right: '10%', width: 400, height: 400,
           borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(99,102,241,0.1) 0%, transparent 70%)',
+          background: `radial-gradient(circle, ${D}26 0%, transparent 70%)`,
           filter: 'blur(50px)', pointerEvents: 'none',
         }} />
 
@@ -183,10 +191,10 @@ export default async function VerifyTokenPage({ params }: { params: Promise<{ to
           ) : (
             <div style={{
               width: 120, height: 120, borderRadius: 32, marginBottom: 32,
-              background: 'linear-gradient(135deg,#4f46e5,#7c3aed)',
+              background: `linear-gradient(135deg,${A},${D})`,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               fontSize: 56, fontWeight: 900, color: 'white',
-              boxShadow: '0 0 60px rgba(99,102,241,0.4)',
+              boxShadow: `0 0 60px ${A}66`,
             }}>
               {brand?.name?.[0]?.toUpperCase() ?? '?'}
             </div>
@@ -206,21 +214,21 @@ export default async function VerifyTokenPage({ params }: { params: Promise<{ to
           <div style={{
             display: 'inline-flex', alignItems: 'center', gap: 10,
             padding: '8px 20px', borderRadius: 100, marginBottom: 20,
-            background: 'rgba(16,185,129,0.12)',
-            border: '1.5px solid rgba(16,185,129,0.3)',
-            boxShadow: '0 0 24px rgba(16,185,129,0.12)',
+            background: `${A}1f`,
+            border: `1.5px solid ${A}4d`,
+            boxShadow: `0 0 24px ${A}1f`,
           }}>
             <div style={{
               width: 22, height: 22, borderRadius: '50%',
-              background: 'linear-gradient(135deg,#10b981,#059669)',
+              background: `linear-gradient(135deg,${A},${D})`,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              boxShadow: '0 0 10px rgba(16,185,129,0.5)',
+              boxShadow: `0 0 10px ${A}80`,
             }}>
               <svg width="12" height="12" fill="none" stroke="white" viewBox="0 0 24 24" strokeWidth={3}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <span style={{ fontSize: 13, fontWeight: 700, color: '#34d399', letterSpacing: '0.04em' }}>
+            <span style={{ fontSize: 13, fontWeight: 700, color: bt ? bt.waveFrom : '#34d399', letterSpacing: '0.04em' }}>
               Genuine Product Verified
             </span>
           </div>
@@ -228,7 +236,7 @@ export default async function VerifyTokenPage({ params }: { params: Promise<{ to
           <h1 className="text-4xl sm:text-5xl font-black text-white tracking-tight leading-tight mb-4">
             This product is{' '}
             <span style={{
-              backgroundImage: 'linear-gradient(120deg,#34d399,#10b981)',
+              backgroundImage: `linear-gradient(120deg,${bt ? bt.waveFrom : '#34d399'},${A})`,
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               backgroundClip: 'text',
@@ -243,7 +251,7 @@ export default async function VerifyTokenPage({ params }: { params: Promise<{ to
       </div>
 
       {/* ── Details Section ── */}
-      <div style={{ background: '#f1f5f9', flex: 1 }}>
+      <div style={{ background: WASH, flex: 1 }}>
         <div className="max-w-2xl mx-auto px-6 py-14">
 
           {/* High scan warning */}
@@ -315,13 +323,13 @@ export default async function VerifyTokenPage({ params }: { params: Promise<{ to
             margin: '20px 0 4px',
             padding: '14px 20px',
             borderRadius: 14,
-            background: 'linear-gradient(135deg,rgba(16,185,129,0.06),rgba(99,102,241,0.06))',
-            border: '1px solid rgba(16,185,129,0.2)',
+            background: `linear-gradient(135deg,${A}10,${D}10)`,
+            border: `1px solid ${A}33`,
             textAlign: 'center',
           }}>
-            <p style={{ fontSize: 13, fontWeight: 600, color: '#065f46', lineHeight: 1.6 }}>
+            <p style={{ fontSize: 13, fontWeight: 600, color: D, lineHeight: 1.6 }}>
               This product is meticulously crafted by{' '}
-              <span style={{ fontWeight: 900, color: '#047857' }}>
+              <span style={{ fontWeight: 900, color: A }}>
                 {brand?.name ?? 'the manufacturer'}
               </span>
               . Thank you for your trust and choice.
@@ -339,7 +347,7 @@ export default async function VerifyTokenPage({ params }: { params: Promise<{ to
               href="/"
               style={{
                 padding: '12px 28px', borderRadius: 14, fontSize: 14, fontWeight: 700,
-                background: 'linear-gradient(135deg,#0f172a,#1e293b)', color: 'white',
+                background: `linear-gradient(135deg,${A},${D})`, color: 'white',
                 textDecoration: 'none', boxShadow: '0 4px 16px rgba(0,0,0,0.15)',
               }}
             >
